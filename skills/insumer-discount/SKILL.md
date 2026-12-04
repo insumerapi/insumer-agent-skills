@@ -9,7 +9,7 @@ description: >
   wallet gets a bigger discount, or needs a discount in ACP or UCP checkout
   format.
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   author: InsumerAPI
 ---
 
@@ -20,7 +20,7 @@ A store lists the tokens and NFTs it recognizes and the discount each earns. Ins
 **Two routes, the store sets the terms.**
 
 - **Proven wallet:** the caller sends `walletProof`, a message signed by the wallet. The wallet gets the full discount its holdings earn (under the store's tiers and cap), without the unproven-wallet daily limit.
-- **Unproven wallet:** no proof. The store decides what that gets: the same discount (the default), up to a lower percentage, or nothing, and optionally a daily limit per wallet.
+- **Unproven wallet:** no proof. The store decides what that gets: at most 5% (the default), another percentage up to the same discount as a proven wallet, or nothing, and optionally a daily limit per wallet.
 
 Read the terms first, then decide whether signing is worth it.
 
@@ -62,7 +62,7 @@ curl -s https://api.insumermodel.com/v1/merchants/acme-store
 }
 ```
 
-`unproven.maxDiscount`: `null` = the same as proven, `0` = no discount without proof, otherwise at most that percent. `unproven.maxDiscountsPerWalletPerDay`: `null` = no limit.
+`unproven.maxDiscount`: at most this percent without proof. `0` = no discount without proof, `100` = the same as proven; a store that never chose gives 5. `unproven.maxDiscountsPerWalletPerDay`: `null` = no limit.
 
 ### Step 2: check what the wallet qualifies for (free)
 
