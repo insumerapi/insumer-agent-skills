@@ -25,13 +25,13 @@ OAuth proves who the user is. **Wallet auth proves what the wallet holds.** Insu
 
 | Skill | What it does | Version |
 | ----- | ------------ | ------- |
-| [insumer-auth](skills/insumer-auth/) | Free API key creation, env var setup, credit balance | 0.2.3 |
-| [insumer-attest](skills/insumer-attest/) | Custom condition attestation across 37 chains, ten condition types (`/v1/attest`) | 0.3.3 |
-| [insumer-trust](skills/insumer-trust/) | Curated wallet trust profile, 155 base checks across 27 chains in 10 dimensions (`/v1/trust`) | 0.3.1 |
-| [insumer-trust-batch](skills/insumer-trust-batch/) | Batch trust profiles for multiple wallets (`/v1/trust/batch`) | 0.4.3 |
-| [insumer-jwks-verify](skills/insumer-jwks-verify/) | Offline ES256 verification of signed responses (raw `sig` or JWT) against the public JWKS | 0.2.1 |
-| [insumer-discount](skills/insumer-discount/) | Token-holder discounts at InsumerAPI merchants: read the store's terms, prove the wallet if it pays, create a signed code (`/v1/verify`) | 0.1.1 |
-| [insumer-x402-recipes](skills/insumer-x402-recipes/) | The Agentic Cookbook for x402: five recipes that check a wallet with InsumerAPI before paying another x402 service (rewards, hiring an agent, dollar rules, wallet facts, paid research) | 0.1.0 |
+| [insumer-auth](skills/insumer-auth/) | Free API key creation, env var setup, credit balance | 0.2.4 |
+| [insumer-attest](skills/insumer-attest/) | Custom condition attestation across 37 chains, ten condition types (`/v1/attest`) | 0.3.4 |
+| [insumer-trust](skills/insumer-trust/) | Curated wallet trust profile, 155 base checks across 27 chains in 10 dimensions (`/v1/trust`) | 0.3.2 |
+| [insumer-trust-batch](skills/insumer-trust-batch/) | Batch trust profiles for multiple wallets (`/v1/trust/batch`) | 0.4.4 |
+| [insumer-jwks-verify](skills/insumer-jwks-verify/) | Offline verification (ES256 and post-quantum) of signed responses (raw `sig` or JWT) against the public JWKS | 0.2.2 |
+| [insumer-discount](skills/insumer-discount/) | Token-holder discounts at InsumerAPI merchants: read the store's terms, prove the wallet if it pays, create a signed code (`/v1/verify`) | 0.1.2 |
+| [insumer-x402-recipes](skills/insumer-x402-recipes/) | The Agentic Cookbook for x402: five recipes that check a wallet with InsumerAPI before paying another x402 service (rewards, hiring an agent, dollar rules, wallet facts, paid research) | 0.1.1 |
 
 ---
 
@@ -114,7 +114,7 @@ The skill loads the right canonical request shape, the offline verification reci
 The agent ecosystem already knows how to *call* HTTP APIs. What it doesn't know, and gets wrong, is the InsumerAPI-specific patterns that matter:
 
 - **Boolean, not balance** by construction (standard mode never returns the underlying balance)
-- **Offline ES256 verification** against the public JWKS (the signature is the product, not the JSON body)
+- **Offline verification (ES256 and post-quantum)** against the public JWKS (the signature is the product, not the JSON body)
 - **`decimals` is a cross-check, never an input** (leave it out: the token's own decimals are read from the chain, and a sent value that differs is rejected with a `400`)
 - **Backend-only key handling** (never expose `insr_live_...` in browser JS)
 - **Read → evaluate → sign** primitive (the whole point, not just an HTTP call)

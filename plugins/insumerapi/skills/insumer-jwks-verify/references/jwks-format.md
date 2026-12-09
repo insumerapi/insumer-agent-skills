@@ -73,7 +73,7 @@ For `/v1/attest` (raw form), the signed preimage is selected by `data.kid`:
 - `insumer-attest-v1`: the bare `JSON.stringify({ id, pass, results, attestedAt })` in that insertion order.
 - Signed through `results`: every `evaluatedCondition`, `conditionHash`, `met`, and each result's chain anchor (`blockNumber`/`blockTimestamp`, or `slot`, `ledgerIndex`, `blockHeight`, `checkpointSequence`).
 - NOT signed: `expiresAt` (bound to the signed `attestedAt` by spec Check 4), `passCount`/`failCount`, and the wallet itself. For most condition types the raw form does not name the wallet at all. In JWT form the wallet is the signed `sub` claim.
-- Beside `sig`/`kid`, responses also carry `pqSig`/`pqKid` (ML-DSA-65 over the post-quantum domain tag plus the same classical preimage); in JWT form a sibling `pqJwt`. These fields are optional: a stored artifact without them reads as `absent`.
+- Beside `sig`/`kid`, responses also carry `pqSig`/`pqKid` (ML-DSA-65 over the post-quantum domain tag plus the same classical preimage); in JWT form a sibling `pqJwt`. Since September 1, 2026 every attestation and trust response carries them whenever post-quantum signing is configured; they are not schema-required only because older artifacts lack them. One without them reads as `absent`, which fails `valid` in a live access decision under `insumer-verify` 2.0.0 (`pqRequiredFrom: null` or `mode: "evidence"` accepts it).
 
 For `/v1/trust` and `/v1/trust/batch`, selected by `kid`:
 - `insumer-trust-v2`: `"insumer.trust.v2" + "\n" + canonical_json(trust)` where `trust` is the whole returned object (`id`, `wallet`, `conditionSetVersion`, `dimensions`, `summary`, `profiledAt`, `expiresAt`), no `v` member.

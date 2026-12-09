@@ -7,7 +7,7 @@ description: >
   paid on-chain, and an on-chain top-up of an existing key. The on-chain paths
   need the user's explicit approval of every payment.
 metadata:
-  version: "0.2.3"
+  version: "0.2.4"
   author: InsumerAPI
 ---
 
@@ -318,7 +318,7 @@ python scripts/buy_key.py --tx 0xabc... --chain 8453 --amount 10 --sender-signat
 | `insumer-attest` | Single-call wallet condition attestation |
 | `insumer-trust` | Multi-dimensional wallet trust profile |
 | `insumer-trust-batch` | Batch trust profiles for multiple wallets |
-| `insumer-jwks-verify` | Offline ES256 verification of returned JWTs |
+| `insumer-jwks-verify` | Offline verification of returned responses (ES256 and post-quantum) |
 
 ## References
 

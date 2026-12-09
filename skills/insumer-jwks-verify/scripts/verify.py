@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-Verify an InsumerAPI signed response offline against the public JWKS.
+Verify the ES256 JWT of an InsumerAPI response offline against the public JWKS.
+
+This checks the ES256 JWT only. It does not check the post-quantum pqJwt,
+the condition hashes or the expiry binding, so OK here is not a complete
+verification for a live access decision: use insumer-verify for that.
 
 Accepts either:
 - A bare JWT string on stdin (when format: "jwt" was requested)
@@ -90,7 +94,7 @@ def main() -> int:
         print(f"INVALID: {e}", file=sys.stderr)
         return 1
 
-    print("OK")
+    print("OK: ES256 JWT verified (the post-quantum pqJwt, condition hashes and expiry binding are not checked; use insumer-verify for a live access decision)")
     print(json.dumps(payload, indent=2))
     return 0
 

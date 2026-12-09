@@ -2,7 +2,7 @@
 
 InsumerAPI is wallet auth for AI agents. It answers one question: does this wallet meet this condition right now? The answer is a signed yes or no, and balances are never returned. Ask Claude things like "does this wallet hold at least 100 USDC on Base", "does it own an NFT from this collection", "is it a registered ERC-8004 agent", "build a trust profile for this wallet" or "what discount does this wallet get at this merchant".
 
-Every result is signed twice: ES256 and a post-quantum ML-DSA-65 signature. Anyone can check it against the published keys without calling InsumerAPI again.
+Every attestation and trust profile is signed twice: ES256 and a post-quantum ML-DSA-65 signature. Anyone can check it against the published keys without calling InsumerAPI again.
 
 ## Install
 

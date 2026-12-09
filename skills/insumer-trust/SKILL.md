@@ -11,7 +11,7 @@ description: >
   specified one by one (for example an InsumerAPI pre-transaction trust check). The profile is signed once, as a whole. Carry it unchanged:
   never re-sign or wrap it.
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
   author: InsumerAPI
 ---
 
@@ -48,7 +48,7 @@ Pick this skill when the developer wants a snapshot. Pick `insumer-attest` when 
 
 ## Architectural property to preserve
 
-The whole trust profile is signed once by InsumerAPI: one `sig` covers the entire `trust` object. The response is signed twice: ES256 (`sig`, `kid`) and a post-quantum ML-DSA-65 signature (`pqSig`, `pqKid`, optional fields: check them when present). The `kid` is `insumer-trust-v2` on v2 keys and `insumer-attest-v1` on v1 keys: read it from the response, never assume it. There are no per-dimension or per-check signatures. **Do not add an orchestrator-layer wrap.** If you build a multi-issuer trust envelope that includes this profile, carry the signed object exactly as issued, beside the other issuers' signed objects, and never re-sign it or wrap it under a new envelope signature. Verifiers should be able to check InsumerAPI's signature directly against its JWKS.
+The whole trust profile is signed once by InsumerAPI: one `sig` covers the entire `trust` object. The response is signed twice: ES256 (`sig`, `kid`) and a post-quantum ML-DSA-65 signature (`pqSig`, `pqKid`, carried since September 1, 2026 whenever post-quantum signing is configured; `insumer-verify` 2.0.0 requires a verified post-quantum signature for a live access decision). The `kid` is `insumer-trust-v2` on v2 keys and `insumer-attest-v1` on v1 keys: read it from the response, never assume it. There are no per-dimension or per-check signatures. **Do not add an orchestrator-layer wrap.** If you build a multi-issuer trust envelope that includes this profile, carry the signed object exactly as issued, beside the other issuers' signed objects, and never re-sign it or wrap it under a new envelope signature. Verifiers should be able to check InsumerAPI's signature directly against its JWKS.
 
 ## Setup
 
@@ -211,7 +211,7 @@ A `503` carries error code `rpc_failure`. It means a read did not complete and n
 | `insumer-auth` | API key creation, top-up |
 | `insumer-attest` | Custom condition (pick this if not using the curated bundle) |
 | `insumer-trust-batch` | Same primitive for multiple wallets in one call |
-| `insumer-jwks-verify` | Offline ES256 verification |
+| `insumer-jwks-verify` | Offline verification (ES256 and post-quantum) |
 
 ## References
 

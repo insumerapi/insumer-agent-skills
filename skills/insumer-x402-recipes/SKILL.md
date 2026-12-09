@@ -10,7 +10,7 @@ description: >
   wallet, or asks for the Agentic Cookbook for x402. Every recipe ran for real
   on Base; the payments are public.
 metadata:
-  version: "0.1.0"
+  version: "0.1.1"
   author: InsumerAPI
 ---
 
@@ -18,13 +18,13 @@ metadata:
 
 **x402 moves the money. InsumerAPI checks the conditions.** Each recipe pairs an x402 service with an InsumerAPI check, so the agent acts on a signed answer and keeps it. All five ran for real on Base on 10 November 2026. The page with every payment on Basescan, two published signed answers and a runnable script: https://insumermodel.com/x402-cookbook/
 
-Every InsumerAPI answer is signed twice: ES256 and a post-quantum ML-DSA-65 signature. Anyone can verify it against `https://insumermodel.com/.well-known/jwks.json`.
+Every InsumerAPI attestation and trust answer is signed twice: ES256 and a post-quantum ML-DSA-65 signature. Anyone can verify it against `https://insumermodel.com/.well-known/jwks.json`.
 
 ## Rules for every recipe
 
 1. **Check first, then spend.** Where a no should stop the agent, the InsumerAPI call comes first. A no ends the recipe and nothing more is spent.
 2. **Check the right wallet.** If the policy checks the paying wallet, use the verified x402 payer address of the request the agent received. If it checks a different wallet, require a signed challenge from that wallet first. Never trust an address the requester only typed in. Checking a wallet's holdings does not prove who controls it.
-3. **Verify before acting.** Send `"format": "jwt"` so the wallet is signed as the JWT `sub` claim, then verify the answer offline (see `insumer-jwks-verify`). Act only when the signatures verify, the post-quantum verdict is `verified` (not merely `unverifiable`: `valid` can be true without it), `sub` equals the wallet you meant to check, and `pass` is `true`. Verify against a saved copy of the JWKS so the check is offline. Read the verdicts one by one: every answer expires 30 minutes after it was signed, so an older answer reads `valid: false` even though both signatures still verify.
+3. **Verify before acting.** Send `"format": "jwt"` so the wallet is signed as the JWT `sub` claim, then verify the answer offline (see `insumer-jwks-verify`). Act only when `valid` is true (since `insumer-verify` 2.0.0 that already requires the post-quantum verdict `verified` in the default access mode; if you opted out with `pqRequiredFrom: null`, check `checks.pq.status` is `verified` yourself), `sub` equals the wallet you meant to check, and `pass` is `true`. Verify against a saved copy of the JWKS so the check is offline. Read the verdicts one by one: every answer expires 30 minutes after it was signed, so an older answer reads `valid: false` even though both signatures still verify.
 4. **Payments need approval.** Never pay without the user's explicit approval of the amount, token, chain and recipient, or a standing cap the user set. Pay only the payee in the service's own 402 quote, only USDC on the expected network, and refuse a price above the cap. When comparing addresses, normalize each one on its own: in viem, `list.map((a) => getAddress(a))`, never `list.map(getAddress)`, which passes the array index as a chain ID and changes the checksum.
 5. **Keep the signed answer** with the payment record. `meta.settlementTx` in an InsumerAPI response names the payment that bought it, but it is payment metadata outside the signed attestation: check it against the chain, not against the signature.
 6. **Prices for other services** are what each charged on 10 November 2026. The live 402 quote is the price; read it before every payment.
@@ -106,7 +106,7 @@ In the run, WETH was $2,065.25, so the threshold was `0.0484202881007142` (round
 2. Verify the answer offline and confirm the JWT `sub` is the requesting wallet (rule 3).
 3. Exa `POST https://api.exa.ai/search` ($0.007), body `{"query":"...","numResults":5,"type":"auto"}`. Any paid search or data service on x402 fits here.
 
-The whole recipe in one runnable file, tested end to end on Base: https://insumermodel.com/x402-cookbook/recipe-5.mjs (`npm install viem insumer-verify @noble/post-quantum`, then save the keys once with `curl -o jwks.json https://insumermodel.com/.well-known/jwks.json`; `--dry` quotes and signs without sending). It caps each payment, pays only the expected payees, verifies offline against the saved keys, requires a verified ML-DSA-65 signature, and only then spends.
+The whole recipe in one runnable file, tested end to end on Base: https://insumermodel.com/x402-cookbook/recipe-5.mjs (`npm install viem insumer-verify`, then save the keys once with `curl -o jwks.json https://insumermodel.com/.well-known/jwks.json`; `--dry` quotes and signs without sending). It caps each payment, pays only the expected payees, verifies offline against the saved keys, requires a verified ML-DSA-65 signature, and only then spends.
 
 ## Related skills
 

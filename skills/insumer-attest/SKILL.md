@@ -9,7 +9,7 @@ description: >
   holds with InsumerAPI, or to compose an InsumerAPI wallet_state signal in a
   multi-issuer trust envelope. Read, evaluate, sign, in one call.
 metadata:
-  version: "0.3.3"
+  version: "0.3.4"
   author: InsumerAPI
 ---
 
@@ -34,7 +34,7 @@ Wallet auth is the OAuth-equivalent for what a wallet holds. The pattern is **re
 - Single-call attestation across 37 chains: 31 EVM, Solana, XRPL, Bitcoin, Tron, Stellar, Sui
 - Up to 10 conditions per request: overall `pass` is `true` only if every condition is `true`
 - Ten condition types: `token_balance`, `nft_ownership` (33 of 37 chains: EVM + Solana + XRPL), `eas_attestation` (Ethereum, Optimism, Polygon, Base, Arbitrum), `farcaster_id`, `evm_view_call` (single-address-argument view function returning bool; `contractAddress`, `chainId` and `selector` required, EVM chains only), `ratio_to_amount` (EVM chains only; `contractAddress`, `chainId`, `multiple` and `amount` required; met when the balance is at least `multiple` times `amount`), `ratio_to_supply` (EVM chains, ERC-20 contracts only; `contractAddress`, `chainId` and `minFraction` required, a fraction above 0 and up to 1; met when the balance is at least that share of total supply). On v2 keys `multiple`, `amount` and `minFraction` are decimal strings, like `threshold`. `erc8004_agent` (Base; `chainId` and `agentId` required), `erc7710_delegation` (Base; `chainId`, `delegationManager`, `expectedDelegator`, `delegation` required; max 3 per call, 5-minute expiry), `account_code` (EVM chains only; `expect` required: `"none"` for a plain key account with no code, `"eip7702"` for an EIP-7702 delegation designator, `"contract"` for any other code; optional `delegate`, only with `"eip7702"`, met only when the designator points at that address; a non-EVM `chainId` or a `delegate` with another `expect` is a `400`)
-- Every response is signed twice: ES256 (`sig`, `kid`) and a post-quantum ML-DSA-65 signature (`pqSig`, `pqKid`, optional fields: check them when present). `format: "jwt"` adds an ES256 JWT (`jwt`) for standard JWT-library verification, with the same claims as a post-quantum JWT (`pqJwt`)
+- Every response is signed twice: ES256 (`sig`, `kid`) and a post-quantum ML-DSA-65 signature (`pqSig`, `pqKid`, carried since September 1, 2026 whenever post-quantum signing is configured; `insumer-verify` 2.0.0 requires a verified post-quantum signature for a live access decision). `format: "jwt"` adds an ES256 JWT (`jwt`) for standard JWT-library verification, with the same claims as a post-quantum JWT (`pqJwt`)
 - Optional EIP-1186 Merkle proofs (`proof: "merkle"`) for 27 of the 31 EVM chains (not ZKsync Era, Sei, Viction or XDC Network, nor any non-EVM chain): storage proofs on token_balance and ratio_to_amount conditions, account proofs (`subject: "account_code"`) on account_code conditions, plus revocation-slot proofs for erc7710_delegation on the verified v1.3.0 manager
 - 30-minute attestation TTL, 5 minutes when the request includes an `erc7710_delegation` condition (`expiresAt` in response)
 
@@ -123,7 +123,7 @@ Available templates: see `references/condition-shapes.md` or `GET https://api.in
 
 ### Example 4: JWT format for standard library verification
 
-Add `"format": "jwt"` to the request body to receive an ES256 JWT in the response (no extra cost). Verify with `jose` (Node), `PyJWT` (Python), `go-jose` (Go), etc., pointed at the JWKS URL. See the `insumer-jwks-verify` skill for the canonical recipe.
+Add `"format": "jwt"` to the request body to receive an ES256 JWT in the response (no extra cost). A JWT library (`jose`, `PyJWT`, `go-jose`) pointed at the JWKS URL checks the ES256 signature only; for a live access decision use `insumer-verify` and pass the `pqJwt` beside the JWT, or the whole response. See the `insumer-jwks-verify` skill for the canonical recipe.
 
 ### Example 5: Merkle storage proofs (advanced)
 
@@ -226,7 +226,7 @@ A `503` carries error code `rpc_failure`. It means a read did not complete and n
 | Skill | Purpose |
 |---|---|
 | `insumer-auth` | Get a free API key, configure env vars |
-| `insumer-jwks-verify` | Offline ES256 verification of the response |
+| `insumer-jwks-verify` | Offline verification of the response (ES256 and post-quantum) |
 | `insumer-trust` | Curated multi-dimensional wallet profile (alternative to custom conditions) |
 
 ## References

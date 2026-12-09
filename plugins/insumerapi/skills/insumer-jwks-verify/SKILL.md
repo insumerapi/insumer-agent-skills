@@ -1,13 +1,13 @@
 ---
 name: insumer-jwks-verify
 description: >
-  Offline ES256 verification of InsumerAPI signed responses against the public
-  JWKS. Use when the user receives a signed attestation from /v1/attest,
+  Offline verification of InsumerAPI signed responses (ES256 plus the
+  post-quantum ML-DSA-65 signature) against the public JWKS. Use when the user receives a signed attestation from /v1/attest,
   /v1/trust, or /v1/trust/batch and needs to verify the signature without
   trusting the JSON body. Covers both the JWT path (jose / PyJWT / go-jose) and
   the raw sig path (ES256 over the canonical attestation/trust object).
 metadata:
-  version: "0.2.1"
+  version: "0.2.2"
   author: InsumerAPI
 ---
 
@@ -15,12 +15,12 @@ metadata:
 
 The signed boolean is the product. The JSON body alone is untrusted: anyone can fabricate a JSON response. **Verify the signature, every time.**
 
-InsumerAPI signs every `/v1/attest`, `/v1/trust`, and `/v1/trust/batch` response twice: with ES256 (ECDSA P-256) and with a post-quantum ML-DSA-65 signature. The public keys are published as a standard JWKS at `https://insumermodel.com/.well-known/jwks.json`. The signing key never leaves the issuer; anyone holding the JWKS can independently re-run the verification, with no callback to InsumerAPI.
+InsumerAPI signs every `/v1/attest`, `/v1/trust`, and `/v1/trust/batch` response twice: with ES256 (ECDSA P-256) and with a post-quantum ML-DSA-65 signature (carried since September 1, 2026, whenever post-quantum signing is configured). The public keys are published as a standard JWKS at `https://insumermodel.com/.well-known/jwks.json`. The signing key never leaves the issuer; anyone holding the JWKS can independently re-run the verification, with no callback to InsumerAPI.
 
 ## Reference values (do not hallucinate)
 
 - **JWKS URL**: `https://insumermodel.com/.well-known/jwks.json`
-- **Algorithm**: ES256 (ECDSA P-256)
+- **Algorithm**: ES256 (ECDSA P-256) for `sig`/`jwt`; ML-DSA-65 for `pqSig`/`pqJwt`
 - **Key IDs (`kid`)**: five JWKS entries over two keys. Three EC kids on the same P-256 key: `insumer-attest-v2` (attest, every key issued since 2026-06-10), `insumer-trust-v2` (trust), `insumer-attest-v1` (pre-cutover keys, and the commerce discount path). Then two RFC 9964 `AKP` entries for the ML-DSA-65 post-quantum key: `insumer-attest-pq1` and `insumer-trust-pq1`, selected by the response `pqKid`. Resolve by kid, never by position; fail closed on an unknown kid.
 - **JWT issuer claim** (when `format: "jwt"` is requested): `https://api.insumermodel.com`
 - **Raw signature format**: base64 P1363 (88 chars) on the `sig` field
@@ -29,8 +29,8 @@ InsumerAPI signs every `/v1/attest`, `/v1/trust`, and `/v1/trust/batch` response
 
 InsumerAPI returns up to **two** verifiable forms in a signed response:
 
-1. **`sig` field** (every response): base64 P1363 ES256 signature over the preimage the `kid` selects (see "What's signed" in `references/jwks-format.md`). Attestations: for `insumer-attest-v2`, the domain tag `insumer.attestation.v2` + newline + canonical JSON (keys sorted recursively, no whitespace) of `{v:2, id, pass, results, attestedAt}`; for `insumer-attest-v1`, `JSON.stringify({id, pass, results, attestedAt})` in that insertion order. Trust profiles: for `insumer-trust-v2`, the domain tag `insumer.trust.v2` + newline + canonical JSON of the whole `trust` object; for `insumer-attest-v1`, `JSON.stringify(trust)` as issued. Verify with any ES256 library + the JWKS key the `kid` names. Responses also carry `pqSig`/`pqKid`, a post-quantum ML-DSA-65 signature over the same preimage under a post-quantum domain tag (spec Check 6). The two fields are optional: a stored artifact without them reads as `absent`, which is not a failed signature.
-2. **`jwt` field** *(`/v1/attest` only, and only when `"format": "jwt"` is in the request body; `/v1/trust` and `/v1/trust/batch` have no JWT form)*: standard ES256 JWT carrying the attestation as claims, beside `pqJwt`, the same claims under the post-quantum signature. Verify with any standard JWT library pointed at the JWKS URL.
+1. **`sig` field** (every response): base64 P1363 ES256 signature over the preimage the `kid` selects (see "What's signed" in `references/jwks-format.md`). Attestations: for `insumer-attest-v2`, the domain tag `insumer.attestation.v2` + newline + canonical JSON (keys sorted recursively, no whitespace) of `{v:2, id, pass, results, attestedAt}`; for `insumer-attest-v1`, `JSON.stringify({id, pass, results, attestedAt})` in that insertion order. Trust profiles: for `insumer-trust-v2`, the domain tag `insumer.trust.v2` + newline + canonical JSON of the whole `trust` object; for `insumer-attest-v1`, `JSON.stringify(trust)` as issued. Verify with any ES256 library + the JWKS key the `kid` names. Responses also carry `pqSig`/`pqKid`, a post-quantum ML-DSA-65 signature over the same preimage under a post-quantum domain tag (spec Check 6). Since September 1, 2026 every attestation and trust response carries them whenever post-quantum signing is configured; they are not schema-required only because older artifacts lack them. A response without them reads as `absent`: not a refuted signature, but under `insumer-verify` 2.0.0 it fails `valid` in a live access decision, unless the caller opts out with `pqRequiredFrom: null` or reads it as evidence (`mode: "evidence"`).
+2. **`jwt` field** *(`/v1/attest` only, and only when `"format": "jwt"` is in the request body; `/v1/trust` and `/v1/trust/batch` have no JWT form)*: standard ES256 JWT carrying the attestation as claims, beside `pqJwt`, the same claims under the post-quantum signature. Any standard JWT library pointed at the JWKS URL checks the ES256 signature; for a live access decision, also verify `pqJwt` (see the note after Recipe 2).
 
 The `jwt` path is easier when the consumer is already using a JWT library, and it signs the wallet as the `sub` claim. The raw `sig` path is more compact, but for most condition types it does not sign the wallet: it proves that some wallet met the condition, not which one. Use the JWT form (or an `erc8004_agent` / `erc7710_delegation` condition, which carry the wallet in the signed result) whenever the relying party must know which wallet was attested.
 
@@ -50,9 +50,9 @@ async function verifyAttestation(jwtString) {
     issuer: 'https://api.insumermodel.com',
     algorithms: ['ES256'],
   });
-  // payload.pass is the verified boolean
+  // payload.pass is ES256-verified (see the note after Recipe 2)
   // payload.conditionHash, payload.blockNumber, payload.blockTimestamp
-  // are also verified as part of the signed JWT
+  // are covered by the ES256 signature (recomputing conditionHash is Recipe 4)
   return payload;
 }
 ```
@@ -75,9 +75,11 @@ def verify_attestation(jwt_string: str) -> dict:
         algorithms=["ES256"],
         issuer="https://api.insumermodel.com",
     )
-    # payload["pass"] is the verified boolean
+    # payload["pass"] is ES256-verified (see the note below)
     return payload
 ```
+
+Recipes 1 and 2 check the ES256 JWT only. They do not check the `pqJwt` post-quantum signature, condition hashes or the expiry binding. For a live access decision, use `insumer-verify` (below) and pass the `pqJwt` beside the JWT, or the whole response.
 
 ## Recipe 3: Raw `sig` verification (Node.js)
 
@@ -127,28 +129,27 @@ async function verifyRawSig(data, jwks) {
 This checks the ES256 signature only. It does not check condition hashes, expiry, or the post-quantum signature. For all of those, use the official package, **`insumer-verify`** on npm (ES module; import it, do not `require` it):
 
 ```bash
-npm install insumer-verify @noble/post-quantum
+npm install insumer-verify
 ```
 
-`@noble/post-quantum` is an optional peer of `insumer-verify`. Without it, every response still verifies classically, but `checks.pq.status` reports `unverifiable` for a post-quantum signature that is present, so the post-quantum signature is never actually checked.
+Since 2.0.0, a live access decision (the default `mode: "access"`) requires a verified post-quantum signature: a response with only the ES256 signature, or one whose post-quantum signature cannot be checked, fails `valid`. Since September 1, 2026 every attestation and trust profile InsumerAPI issues carries the post-quantum signature whenever post-quantum signing is configured, so a genuine response passes, with two exceptions. A JWT verified on its own needs its `pqJwt` passed beside it (`{ pqJwt }` in JavaScript, `pq_jwt=` in Python), or it fails. And the post-quantum key comes only from the key set: a verifier that can neither fetch it nor was given a saved copy (`jwks`) fails genuine responses. To keep the 1.x behavior, pass `pqRequiredFrom: null` (`pq_required_from=None` in Python). The ML-DSA-65 library is a regular dependency; the npm package needs Node.js 20.19 or later.
 
-In Python, the same package is on PyPI under the same name, runs the same checks and passes the same 27 published test vectors:
+In Python, the same package is on PyPI under the same name, runs the same checks and passes the same 30 published test vectors:
 
 ```bash
-pip install "insumer-verify[pq]"
+pip install insumer-verify
 ```
 
 ```python
 from insumer_verify import verify_attestation, verify_trust_profile
 
 opts = {"jwks_url": "https://insumermodel.com/.well-known/jwks.json"}
-result = verify_attestation(response, **opts)        # the full /v1/attest response, or a JWT string
+result = verify_attestation(response, **opts)        # the full /v1/attest response
+# A bare JWT string needs its pqJwt too: verify_attestation(jwt, pq_jwt=pq_jwt, **opts)
 if result["valid"] and response["data"]["attestation"]["pass"]:
     ...
 profile = verify_trust_profile(trust_response, **opts)  # render profile["trust"] only when profile["valid"]
 ```
-
-Without `dilithium-py` (the `[pq]` extra) the post-quantum signature is reported `unverifiable`, exactly as the npm package behaves without `@noble/post-quantum`.
 
 ```javascript
 import { verifyAttestation, verifyTrustProfile } from 'insumer-verify';
@@ -158,15 +159,18 @@ const opts = { jwksUrl: 'https://insumermodel.com/.well-known/jwks.json' };
 // /v1/attest: pass the full response ({ ok, data: { attestation, sig, kid, pqSig, pqKid, ... } }).
 const result = await verifyAttestation(response, opts);
 // result.valid is the AND of the checks; result.checks reports each one separately:
-// checks.signature, checks.conditionHashes, checks.freshness, checks.expiry, and
+// checks.signature, checks.conditionHashes, checks.counts (passCount / failCount
+// recounted from the signed results), checks.freshness, checks.expiry, and
 // checks.pq (the post-quantum signature: status verified | refuted | absent | unverifiable).
 // For a whole format:"jwt" response (data.jwt beside data.attestation) there is also
 // checks.jwt, which verifies the tokens and binds them to the attestation.
 if (!result.valid) throw new Error('attestation rejected: ' + JSON.stringify(result.checks));
+// valid means the response is genuine; grant access only if the conditions also passed:
+if (!response.data.attestation.pass) throw new Error('conditions not met');
 
 // /v1/trust: pass the full response; for /v1/trust/batch, call once per data.results[i].
 const trust = await verifyTrustProfile(trustResponse, opts);
-// trust.checks: signature, freshness, expiry, pq. Render trust.trust (the verified object), gated on trust.valid.
+// trust.checks: signature, conditionHashes, freshness, expiry, pq. Render trust.trust (the verified object), gated on trust.valid.
 if (!trust.valid) throw new Error('trust profile rejected: ' + JSON.stringify(trust.checks));
 ```
 
