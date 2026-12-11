@@ -1,8 +1,15 @@
 # Insumer Agent Skills
 
-**Wallet auth as agent skills.** Install once, and every Claude Code, Cursor, Copilot, Codex, Gemini CLI, and 25+ other [agentskills.io](https://agentskills.io)-compatible agent gets native knowledge of how to call [InsumerAPI](https://insumermodel.com) for condition-based access across 37 chains.
+Ask a coding agent to "gate this route on a USDC balance" and it will usually read a balance from one RPC, guess the token's decimals, and trust whatever comes back. That works on one chain, exposes the balance, and leaves nothing anyone else can check.
 
-> **Boolean, not balance. Verified yes or no. Provable and private.**
+These skills teach Claude Code, Cursor, Copilot, Codex, Gemini CLI and 25+ other [agentskills.io](https://agentskills.io) agents to call [InsumerAPI](https://insumermodel.com) instead: send a wallet and a condition, get back a signed yes or no that anyone can verify offline.
+
+- **37 chains, one request shape.** 31 EVM chains plus Solana, XRPL, Bitcoin, Tron, Stellar and Sui.
+- **Boolean, not balance.** The code your agent writes learns whether the condition is met, never how much the wallet holds.
+- **Verification included.** One skill checks every signed result offline against the public JWKS: ES256 and the post-quantum ML-DSA-65 signature.
+- **Guardrails from real mistakes.** `decimals` is a cross-check, never an input; the key stays on the backend; a failed read is never taken as a no.
+- **Seven skills.** Key setup, attestations, trust profiles, batch trust, offline verification, merchant discounts, and x402 recipes.
+- **Any agent, one install.** `npx skills add insumerapi/insumer-agent-skills`, or the Claude Code plugin below.
 
 > [!NOTE]
 > **Technical preview**
@@ -56,7 +63,7 @@ claude plugin marketplace add insumerapi/insumer-agent-skills
 claude plugin install insumer@insumerapi
 ```
 
-The plugin carries the same six skills and nothing else: no hooks and no MCP servers. `claude plugin details insumer` lists what it loaded.
+The plugin carries the same seven skills and nothing else: no hooks and no MCP servers. `claude plugin details insumer` lists what it loaded.
 
 ### Option C: Manual (Claude Code)
 
