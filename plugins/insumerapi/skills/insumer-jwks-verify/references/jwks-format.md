@@ -119,7 +119,7 @@ def recompute_condition_hash(evaluated_condition: dict) -> str:
     return "0x" + digest
 ```
 
-**Limit of this function on `insumer-attest-v1` results.** A v1 result carries its numbers as JSON numbers (`threshold`, and `multiple`, `amount` and `minFraction` on the ratio conditions), and Python's `json.dumps` prints a number from `0.000000001` up to, but not including, `0.0001` differently from JavaScript (for example `0.000001`, which JavaScript writes as `0.000001` and Python as `1e-06`). For a value in that range this function returns a different hash for a genuine response. Use `insumer-verify` (`pip install insumer-verify`) for v1 results; it reproduces JavaScript's number printing. v2 results carry these values as strings and are unaffected.
+**Limit of this function on `insumer-attest-v1` results.** A v1 result carries its numbers as JSON numbers (`threshold`, and `multiple`, `amount` and `minFraction` on the ratio conditions), and Python's `json.dumps` prints a number from `0.000000001` up to, but not including, `0.0001` differently from JavaScript (for example `0.000001`, which JavaScript writes as `0.000001` and Python as `1e-06`). For a value in that range this function returns a different hash for a genuine response. Use the `insumer-verify` library for v1 results; it reproduces JavaScript's number printing. v2 results carry these values as strings and are unaffected.
 
 This is belt-and-suspenders: the JWT signature already covers `conditionHash`. It lets a downstream service confirm the exact predicate, not just that *some* result was signed.
 
@@ -149,7 +149,7 @@ Verifiers should:
 - Always pass `algorithms: ['ES256']` to `jwtVerify`. Never accept `none` or the default
 
 ### `PyJWT` (Python)
-- Requires `pip install 'pyjwt[crypto]'` (the `cryptography` extra) for ES256 support
+- ES256 support needs the `cryptography` library beside PyJWT
 - `PyJWKClient.get_signing_key_from_jwt()` handles kid lookup automatically
 - Pass `algorithms=["ES256"]` and `issuer="https://api.insumermodel.com"` to `jwt.decode()`
 
@@ -163,5 +163,3 @@ Verifiers should:
 - [JWT spec (RFC 7519)](https://datatracker.ietf.org/doc/html/rfc7519)
 - [JWS spec (RFC 7515)](https://datatracker.ietf.org/doc/html/rfc7515)
 - [JWK spec (RFC 7517)](https://datatracker.ietf.org/doc/html/rfc7517)
-- [`insumer-verify` on npm](https://www.npmjs.com/package/insumer-verify)
-- [`insumer-verify` on PyPI](https://pypi.org/project/insumer-verify/) (Python; same checks, same test vectors)

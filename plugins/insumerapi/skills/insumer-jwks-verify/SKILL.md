@@ -109,12 +109,12 @@ function signedPreimage(data) {
     if (kid === 'insumer-trust-v2') return 'insumer.trust.v2\n' + canonicalize(data.trust);
     if (kid === 'insumer-attest-v1') return JSON.stringify(data.trust);
   }
-  throw new Error(`kid ${kid} does not sign this artifact`); // fail closed
+  throw new Error('kid ' + kid + ' does not sign this artifact'); // fail closed
 }
 
 async function verifyRawSig(data, jwks) {
   const jwk = jwks.keys.find((k) => k.kty === 'EC' && k.kid === data.kid);
-  if (!jwk) throw new Error(`unknown kid ${data.kid}`); // fail closed
+  if (!jwk) throw new Error('unknown kid ' + data.kid); // fail closed
   const key = await crypto.subtle.importKey(
     'jwk', { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y },
     { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
@@ -126,19 +126,11 @@ async function verifyRawSig(data, jwks) {
 }
 ```
 
-This checks the ES256 signature only. It does not check condition hashes, expiry, or the post-quantum signature. For all of those, use the official package, **`insumer-verify`** on npm (ES module; import it, do not `require` it):
+This checks the ES256 signature only. It does not check condition hashes, expiry, or the post-quantum signature. For all of those, use the official open-source library, **`insumer-verify`**, published for JavaScript (an ES module, so import it) and for Python.
 
-```bash
-npm install insumer-verify
-```
+Since 2.0.0, a live access decision (the default `mode: "access"`) requires a verified post-quantum signature: a response with only the ES256 signature, or one whose post-quantum signature cannot be checked, fails `valid`. Since September 1, 2026 every attestation and trust profile InsumerAPI issues carries the post-quantum signature whenever post-quantum signing is configured, so a genuine response passes, with two exceptions. A JWT verified on its own needs its `pqJwt` passed beside it (`{ pqJwt }` in JavaScript, `pq_jwt=` in Python), or it fails. And the post-quantum key comes only from the key set: a verifier that can neither fetch it nor was given a saved copy (`jwks`) fails genuine responses. To keep the 1.x behavior, pass `pqRequiredFrom: null` (`pq_required_from=None` in Python). The ML-DSA-65 library is a regular dependency; the JavaScript package needs Node.js 20.19 or later.
 
-Since 2.0.0, a live access decision (the default `mode: "access"`) requires a verified post-quantum signature: a response with only the ES256 signature, or one whose post-quantum signature cannot be checked, fails `valid`. Since September 1, 2026 every attestation and trust profile InsumerAPI issues carries the post-quantum signature whenever post-quantum signing is configured, so a genuine response passes, with two exceptions. A JWT verified on its own needs its `pqJwt` passed beside it (`{ pqJwt }` in JavaScript, `pq_jwt=` in Python), or it fails. And the post-quantum key comes only from the key set: a verifier that can neither fetch it nor was given a saved copy (`jwks`) fails genuine responses. To keep the 1.x behavior, pass `pqRequiredFrom: null` (`pq_required_from=None` in Python). The ML-DSA-65 library is a regular dependency; the npm package needs Node.js 20.19 or later.
-
-In Python, the same package is on PyPI under the same name, runs the same checks and passes the same 30 published test vectors:
-
-```bash
-pip install insumer-verify
-```
+The Python library has the same name, runs the same checks and passes the same 30 published test vectors:
 
 ```python
 from insumer_verify import verify_attestation, verify_trust_profile
@@ -207,7 +199,7 @@ function recomputeConditionHash(evaluatedCondition, kid) {
 payload.results.forEach((r, i) => {
   const recomputed = recomputeConditionHash(r.evaluatedCondition, kid);
   if (recomputed !== r.conditionHash || recomputed !== payload.conditionHash[i]) {
-    throw new Error(`conditionHash mismatch on condition ${i}: payload may have been tampered with`);
+    throw new Error('conditionHash mismatch on condition ' + i + ': payload may have been tampered with');
   }
 });
 ```
@@ -246,7 +238,6 @@ This plugin connects the hosted InsumerAPI MCP server, which needs no account or
 ## References
 
 - [jwks-format.md](references/jwks-format.md): full JWKS document shape, key rotation policy, JWT claim list
-- [`insumer-verify` on npm](https://www.npmjs.com/package/insumer-verify): canonical raw-sig verification package
 - [Public JWKS](https://insumermodel.com/.well-known/jwks.json): fetch the live key set
 - [JWT spec (RFC 7519)](https://datatracker.ietf.org/doc/html/rfc7519)
 - [JWS spec (RFC 7515)](https://datatracker.ietf.org/doc/html/rfc7515)

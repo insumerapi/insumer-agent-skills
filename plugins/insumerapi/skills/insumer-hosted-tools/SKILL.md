@@ -6,12 +6,12 @@ description: >
   to check if a wallet holds a token or an amount, whether a wallet owns an
   NFT, whether a wallet is a registered ERC-8004 agent, for a wallet trust
   profile, for InsumerAPI's signing keys or how to verify an attestation, for
-  compliance templates, or for a merchant's discount, and the insumer MCP
-  tools are available. Do not use for exact balances, prices, or sending
+  compliance templates, for a merchant's discount, or how to use InsumerAPI,
+  and the insumer MCP tools are available. Do not use for exact balances, prices, or sending
   transactions. Explains the shared daily allowance and what to do when it
   runs out.
 metadata:
-  version: "0.1.1"
+  version: "0.1.2"
   author: InsumerAPI
 ---
 
@@ -21,7 +21,7 @@ This plugin connects to InsumerAPI's hosted MCP server. The tools need no accoun
 
 **Boolean, not balance.** Every signed result says whether a wallet satisfies a condition right now. It never says how much the wallet holds.
 
-## The ten tools
+## The eleven tools
 
 | Tool | What it does | Spends the allowance? |
 | ---- | ------------ | --------------------- |
@@ -35,6 +35,7 @@ This plugin connects to InsumerAPI's hosted MCP server. The tools need no accoun
 | `insumer_list_tokens` | Registered tokens and NFT collections | No |
 | `insumer_check_discount` | What discount a wallet would get at a merchant | No |
 | `insumer_validate_code` | Whether an INSR-XXXXX discount code is valid | No |
+| `insumer_ask` | Answers a question about using InsumerAPI from its public documentation, with a source link | No; it has its own hourly limit |
 
 ## Rules for calling them
 
@@ -43,7 +44,9 @@ This plugin connects to InsumerAPI's hosted MCP server. The tools need no accoun
 - **Native coins.** `contractAddress: "native"` on every chain except Sui, where native SUI is the coin type `0x2::sui::SUI`.
 - **NFTs** need the NFT contract address; `native` with `nft_ownership` is rejected.
 - **Read the result, not the request.** Report `met` per condition and the overall `pass`. Quote the attestation ID, the `kid` and `pqKid`, and the block or ledger it was read at. Do not invent a balance; none is returned.
-- **Verification.** Anyone can check a result offline with the `insumer-verify` package (npm and PyPI) against the keys from `insumer_jwks`. Match keys by `kid`, never by position. The `insumer-jwks-verify` skill has the details.
+- **Verification.** Anyone can check a result offline with the open-source `insumer-verify` library (JavaScript and Python) against the keys from `insumer_jwks`. Match keys by `kid`, never by position. The `insumer-jwks-verify` skill has the details.
+
+- **Questions about the API.** `insumer_ask` takes one self-contained question: which condition type fits, what a field or error means, how to verify a result. Its answer is generated text, not a signed result, and it says nothing about any wallet; use `insumer_attest` for that. Never put an API key, a private key or personal information in a question.
 
 ## The shared allowance
 

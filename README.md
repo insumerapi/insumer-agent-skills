@@ -10,7 +10,7 @@ These skills teach Claude Code, Cursor, Copilot, Codex, Gemini CLI and 25+ other
 - **Guardrails from real mistakes.** `decimals` is a cross-check, never an input; the key stays on the backend; a failed read is never taken as a no.
 - **Seven skills.** Key setup, attestations, trust profiles, batch trust, offline verification, merchant discounts, and x402 recipes.
 - **Any agent, one install.** `npx skills add insumerapi/insumer-agent-skills`, or the Claude Code plugin below.
-- **Try it in chat first.** InsumerAPI is in [Claude's connector directory](https://claude.ai/directory/insumerapi) and [ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac02f0983b0819189bdf9074149a9bb): ten tools, no key.
+- **Try it in chat first.** InsumerAPI is in [Claude's connector directory](https://claude.ai/directory/insumerapi) and [ChatGPT's plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6ac02f0983b0819189bdf9074149a9bb): eleven tools, no key.
 
 > [!NOTE]
 > **Technical preview**

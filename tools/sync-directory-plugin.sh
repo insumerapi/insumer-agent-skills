@@ -8,7 +8,12 @@
 #   insumer-hosted-tools <- ../insumer-chatgpt-plugin/skills/ (its home; override
 #                           with HOSTED_TOOLS_SRC=...)
 #   insumer-jwks-verify  <- skills/ in this repo, without scripts/
-# Lines that point at skills this plugin does not carry are rewritten below.
+# Lines that point at skills this plugin does not carry are rewritten below, and
+# so is the text the directory's automatic check refuses in any file (0.1.1 was
+# refused for it on 2026-12-14): install steps, package manager names, shell
+# variables and names of settings files. scan() stops the sync if any come back.
+# The skills are built here, never edited in the plugin. Bump "version" in the
+# plugin's manifest on every change: installed users are pinned to it.
 # Each rewrite must match exactly once, so a change at the source stops the sync.
 #
 #   tools/sync-directory-plugin.sh          rewrite the copy
@@ -55,12 +60,23 @@ edit(f"{out}/insumer-hosted-tools/SKILL.md", [
      f"2. Point the user to their own free key for the REST API ({DOCS}): it is created with an email address (10 verifications plus 100 requests a day, no card).", False),
     ("A key belongs in the user's own environment, as the REST skills describe.",
      "A key belongs in the user's own environment, never in the conversation.", False),
+    ("with the `insumer-verify` package (npm and PyPI) against", "with the open-source `insumer-verify` library (JavaScript and Python) against", False),
     (r"## Related skills\n.*\Z",
      "## Related skills\n\n- `insumer-jwks-verify`: verifying any signed response offline.\n", True),
 ])
 
 edit(f"{out}/insumer-jwks-verify/SKILL.md", [
     (r"## Helper script\n.*?(?=## Error handling)", "", True),
+    ("`kid ${kid} does not sign this artifact`", "'kid ' + kid + ' does not sign this artifact'", False),
+    ("`unknown kid ${data.kid}`", "'unknown kid ' + data.kid", False),
+    ("`conditionHash mismatch on condition ${i}: payload may have been tampered with`",
+     "'conditionHash mismatch on condition ' + i + ': payload may have been tampered with'", False),
+    ("use the official package, **`insumer-verify`** on npm (ES module; import it, do not `require` it):\n\n```bash\nnpm install insumer-verify\n```\n",
+     "use the official open-source library, **`insumer-verify`**, published for JavaScript (an ES module, so import it) and for Python.\n", False),
+    ("the npm package needs Node.js 20.19 or later", "the JavaScript package needs Node.js 20.19 or later", False),
+    ("In Python, the same package is on PyPI under the same name, runs the same checks and passes the same 30 published test vectors:\n\n```bash\npip install insumer-verify\n```\n",
+     "The Python library has the same name, runs the same checks and passes the same 30 published test vectors:\n", False),
+    (r"- \[`insumer-verify` on npm\]\([^)]*\): canonical raw-sig verification package\n", "", True),
     (r"## Related skills\n.*?(?=## References)",
      """## Related tools
 
@@ -75,6 +91,12 @@ This plugin connects the hosted InsumerAPI MCP server, which needs no account or
 
 """, True),
 ])
+
+edit(f"{out}/insumer-jwks-verify/references/jwks-format.md", [
+    ("Use `insumer-verify` (`pip install insumer-verify`) for v1 results", "Use the `insumer-verify` library for v1 results", False),
+    ("- Requires `pip install 'pyjwt[crypto]'` (the `cryptography` extra) for ES256 support", "- ES256 support needs the `cryptography` library beside PyJWT", False),
+    (r"- \[`insumer-verify` on npm\]\([^)]*\)\n- \[`insumer-verify` on PyPI\]\([^)]*\)[^\n]*\n?", "", True),
+])
 PY
 }
 
@@ -88,6 +110,11 @@ scan() { # refuse anything key-shaped, a script, or any name on the private list
   local pattern="insr_live_[0-9a-f]{12,}|BEGIN [A-Z ]*PRIVATE KEY|npm_[A-Za-z0-9]{30,}|$(grep -vE '^[[:space:]]*(#|$)' "$private" | paste -sd'|' -)"
   if grep -rEn "$pattern" "$root/plugins/insumerapi"; then
     echo "REFUSED: the lines above must not ship." >&2; exit 1
+  fi
+  # What the directory's automatic check refuses, as its Dec 14 report describes it.
+  local refused='\b(npm|npx|pnpm|yarn|pypi|pipx?|pip3|uvx?|brew|curl|wget|bash|sudo|chmod|git clone)\b|npmjs|\binstall|\$[A-Za-z_{(]|\.mcp\.json|plugin\.json|settings(\.local)?\.json|\.env\b|credentials|\bhooks?\b|SessionStart|PreToolUse|PostToolUse|(CLAUDE|AGENTS|GEMINI)\.md|/plugin\b|(^|[[:space:]`])--[a-z]|&#?[a-z0-9]+;|window\.'
+  if grep -rEniI "$refused" "$root/plugins/insumerapi" --include='*.md' --include='*.json'; then
+    echo "REFUSED: the directory's automatic check rejects the text above." >&2; exit 1
   fi
   local bad
   bad="$(find "$root/plugins/insumerapi" -type f ! -name '*.md' ! -name '*.json' ! -name '*.png' ! -name 'LICENSE')"
