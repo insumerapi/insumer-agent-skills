@@ -6,7 +6,7 @@ Every attestation and trust profile is signed twice: ES256 and a post-quantum ML
 
 ## What it contains
 
-**MCP server `insumer`**: connects the hosted InsumerAPI MCP server at `https://api.insumermodel.com/mcp`. It needs no account and no API key. Its eleven tools are the public signing keys, condition attestation, compliance templates, wallet trust profiles (single and batch), the merchant and token directories, a discount check, discount-code validation, and `insumer_ask`, which answers questions about using InsumerAPI from its public documentation. None of them writes to a blockchain or moves funds. The server is shared, so the three tools that produce signed results (`insumer_attest`, `insumer_wallet_trust`, `insumer_batch_wallet_trust`) draw on a daily limit that resets at 00:00 UTC.
+**MCP server `insumer`**: connects the hosted InsumerAPI MCP server at `https://api.insumermodel.com/mcp`. It needs no account and no API key. Its eleven tools are the public signing keys, condition attestation, compliance templates, wallet trust profiles (single and batch), the merchant and token directories, a discount check, discount-code validation, and `insumer_ask`, which answers questions about using InsumerAPI from its public documentation (its answers are written by an AI model, Claude, run by Anthropic). None of them writes to a blockchain or moves funds. The server is shared, so the three tools that produce signed results (`insumer_attest`, `insumer_wallet_trust`, `insumer_batch_wallet_trust`) draw on a daily limit that resets at 00:00 UTC.
 
 **Skills** (instructions only; no scripts):
 
@@ -27,7 +27,7 @@ The skills contain no code that runs on their own. The verification recipes in `
 
 The plugin reads nothing from your machine, asks for no API key and stores nothing. Nothing in it sends a transaction, makes a payment, signs anything with the user's wallet, or moves funds.
 
-InsumerAPI does not store wallet addresses or conditions from verification requests. A question passed to `insumer_ask` is sent to an AI language model provider to generate the answer; InsumerAPI does not store the question or the answer. Privacy policy: https://insumermodel.com/privacy-policy/
+InsumerAPI does not store wallet addresses or conditions from verification requests. A question passed to `insumer_ask` is sent to Anthropic, whose AI model Claude writes the answer; InsumerAPI does not store the question or the answer. No other tool uses an AI model. Privacy policy: https://insumermodel.com/privacy-policy/
 
 ## Links
 
